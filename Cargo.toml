@@ -1,0 +1,31 @@
+[package]
+name = "laravel-image"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "Image handling and manipulation for Laravel Rust, in pure Rust: a port of intervention/image-laravel and Intervention Image."
+repository = "https://github.com/rivervo/laravel-image"
+readme = "README.md"
+keywords = ["laravel", "image", "intervention", "resize", "thumbnail"]
+categories = ["web-programming", "multimedia::images"]
+include = ["src/**", "Cargo.toml", "README.md", "LICENSE.md", "CHANGELOG.md", "rustfmt.toml"]
+
+[features]
+## AVIF encoding with the pure-Rust rav1e encoder (slow to compile).
+avif = ["image/avif"]
+
+[dependencies]
+laravel-rust = { version = "0.1.4", default-features = false }
+base64 = "0.22"
+fast_image_resize = { version = "6", features = ["image"] }
+gif = "0.14"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "ico"] }
+jpeg-encoder = "0.7"
+kamadak-exif = "0.6"
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+laravel-rust = { version = "0.1.4", default-features = false }
+serde = { version = "1", features = ["derive"] }
