@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use base64::Engine;
-use image::{AnimationDecoder, ImageFormat, RgbaImage};
+use image::{AnimationDecoder, ImageDecoder, ImageFormat, RgbaImage};
 
 use crate::config::{DriverConfig, current};
 use crate::encoders::EncodedImage;
@@ -344,6 +344,10 @@ pub(crate) fn media_type_of(bytes: &[u8]) -> Result<MediaType> {
     })
 }
 
+/// The most memory the frames of a decoded animation may take together: the `image` crate's
+/// default allocation limit, which also applies to every single image it decodes.
+const MAX_DECODED_BYTES: u64 = 512 * 1024 * 1024;
+
 /// Decode image data with the driver options: frames, Exif, auto-orientation.
 pub(crate) fn decode_bytes(bytes: &[u8], config: &DriverConfig) -> Result<Image> {
     let media_type = media_type_of(bytes)?;
@@ -354,20 +358,30 @@ pub(crate) fn decode_bytes(bytes: &[u8], config: &DriverConfig) -> Result<Image>
 
     let mut loops = 0;
     let frames = if media_type == MediaType::ImageGif && config.decode_animation {
-        let decoder = image::codecs::gif::GifDecoder::new(Cursor::new(bytes)).map_err(decode_error)?;
-        let frames = decoder.into_frames().collect_frames().map_err(decode_error)?;
+        // The GIF decoder has no limits of its own, unlike the other decoders, so a small file
+        // with a huge canvas or many frames could take all the memory: it gets the same limits,
+        // and its frames together may take no more than one image may.
+        let mut decoder = image::codecs::gif::GifDecoder::new(Cursor::new(bytes)).map_err(decode_error)?;
+        decoder.set_limits(image::Limits::default()).map_err(decode_error)?;
+        let mut frames = Vec::new();
+        let mut total: u64 = 0;
+        for frame in decoder.into_frames() {
+            let frame = frame.map_err(decode_error)?;
+            total = total.saturating_add(frame.buffer().len() as u64);
+            if total > MAX_DECODED_BYTES {
+                return Err(ImageError::Decoder(
+                    "Unable to decode input: the animation's frames exceed the memory limit".to_owned(),
+                ));
+            }
+            let (numerator, denominator) = frame.delay().numer_denom_ms();
+            let delay = Duration::from_micros(u64::from(numerator) * 1000 / u64::from(denominator.max(1)));
+            frames.push(Frame {
+                buffer: frame.into_buffer(),
+                delay,
+            });
+        }
         loops = gif_loops(bytes);
         frames
-            .into_iter()
-            .map(|frame| {
-                let (numerator, denominator) = frame.delay().numer_denom_ms();
-                let delay = Duration::from_micros(u64::from(numerator) * 1000 / u64::from(denominator.max(1)));
-                Frame {
-                    buffer: frame.into_buffer(),
-                    delay,
-                }
-            })
-            .collect()
     } else {
         let format = image::guess_format(bytes).map_err(decode_error)?;
         let decoded = image::load_from_memory_with_format(bytes, format).map_err(decode_error)?;

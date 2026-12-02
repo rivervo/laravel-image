@@ -489,3 +489,39 @@ fn avif_needs_the_feature() {
     let result = read("test.jpg").encode_using_format(Format::Avif, EncoderOptions::new());
     assert!(matches!(result, Err(ImageError::NotSupported(_))));
 }
+
+/// A GIF with a `width` × `height` canvas and `frames` frames of one pixel: a few dozen bytes.
+fn tiny_gif_with_a_big_canvas(width: u16, height: u16, frames: usize) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    {
+        let mut encoder = gif::Encoder::new(&mut bytes, width, height, &[0, 0, 0, 255, 255, 255]).unwrap();
+        for _ in 0..frames {
+            let frame = gif::Frame {
+                width: 1,
+                height: 1,
+                buffer: std::borrow::Cow::Borrowed(&[1]),
+                ..gif::Frame::default()
+            };
+            encoder.write_frame(&frame).unwrap();
+        }
+    }
+    bytes
+}
+
+#[test]
+fn animations_are_decoded_within_the_memory_limit() {
+    let manager = ImageManager::using_driver();
+
+    // One frame of a 65535 × 65535 canvas would take 16 GiB.
+    let huge = tiny_gif_with_a_big_canvas(u16::MAX, u16::MAX, 1);
+    assert!(huge.len() < 100);
+    assert!(matches!(manager.decode_binary(&huge), Err(ImageError::Decoder(_))));
+
+    // 144 MB a frame is fine, but four of them together aren't.
+    let many = tiny_gif_with_a_big_canvas(6000, 6000, 4);
+    assert!(matches!(manager.decode_binary(&many), Err(ImageError::Decoder(_))));
+
+    let small = tiny_gif_with_a_big_canvas(20, 10, 3);
+    let image = manager.decode_binary(&small).unwrap();
+    assert_eq!((image.width(), image.height(), image.count()), (20, 10, 3));
+}
