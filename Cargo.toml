@@ -17,7 +17,7 @@ avif = ["image/avif"]
 
 [dependencies]
 laravel-rust = { version = "0.1.4", default-features = false }
-base64 = "0.22"
+base64 = "0.23"
 fast_image_resize = { version = "6", features = ["image"] }
 gif = "0.14"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "ico"] }
