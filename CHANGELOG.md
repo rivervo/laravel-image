@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## Unreleased
 
+## 0.2.0 — 2026-12-04
+
+- Requires laravel-rust 0.2. Its `laravel::db::migrations!` macro is now declared at module level (`laravel::db::migrations!(fn migrations = "...");`), so applications on laravel-rust 0.1 stay on the previous release.
+- base64 0.23 (#1).
+- Fixed the documentation's links to `ImageError` in the modifiers.
+
 ## 0.1.1 — 2026-12-02
 
 - Animated GIFs are decoded within the same memory limits as other images, and their frames together may take no more than 512 MB, so a small file with a huge canvas or many frames can't take all the memory.

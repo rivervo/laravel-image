@@ -18,7 +18,7 @@
 - [Image information](#image-information)
 - [Formats](#formats)
 - [Differences from PHP](#differences-from-php)
-- [Not yet ported (planned for 0.2)](#not-yet-ported-planned-for-02)
+- [Not yet ported (planned for a later release)](#not-yet-ported-planned-for-a-later-release)
 - [License](#license)
 
 ## Installation
@@ -294,7 +294,7 @@ image.loops();
 - **Resampling and free rotation** use bilinear filtering (fast_image_resize and a bilinear rotation), so edge pixels can differ slightly from GD's `imagecopyresampled` and `imagerotate`; sizes and positions are the same.
 - **Integer types:** `blur`, `sharpen` and `pixelate` take `u32` and `create_image` takes `u32`, so negative values can't be passed (PHP throws for them).
 
-## Not yet ported (planned for 0.2)
+## Not yet ported (planned for a later release)
 
 - `text()` and fonts.
 - Drawing: `drawPixel`, `drawRectangle`, `drawEllipse`, `drawCircle`, `drawPolygon`, `drawLine`, `drawBezier`, `draw()`.

@@ -6,6 +6,8 @@ use fast_image_resize::{FilterType, ResizeAlg, ResizeOptions, Resizer as PixelRe
 use image::{Rgba, RgbaImage};
 
 use crate::color::Color;
+#[cfg(doc)]
+use crate::error::ImageError;
 use crate::error::{Result, invalid};
 use crate::geometry::{Alignment, Dimension, Direction, Resizer, Size};
 use crate::image::Image;
